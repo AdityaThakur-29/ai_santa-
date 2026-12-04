@@ -82,9 +82,10 @@ export const OutputPreview: React.FC<OutputPreviewProps> = ({
       .replace(/^-|-$/g, '')
       .slice(0, 50);
 
-    if (artifact.type === 'image' && artifact.content.startsWith('data:image/')) {
+    if (artifact.type === 'image') {
       const isSvg = artifact.content.startsWith('data:image/svg');
-      const ext = isSvg ? 'svg' : 'png';
+      const isJpg = artifact.content.endsWith('.jpg') || artifact.content.endsWith('.jpeg');
+      const ext = isSvg ? 'svg' : isJpg ? 'jpg' : 'png';
       const link = document.createElement('a');
       link.href = artifact.content;
       link.download = `${safeFileName || 'santa-image'}.${ext}`;

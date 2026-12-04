@@ -585,10 +585,11 @@ export const Santa3DWorld: React.FC<Santa3DWorldProps> = ({
         windowSantaCart.group.visible = true;
         giftRig.root.visible = false;
 
-        const arriveT = THREE.MathUtils.clamp(pTime / 1.1, 0, 1);
+        // 0 -> 0.95s: Santa's sleigh-cart pulls up outside the see-through window
+        const arriveT = THREE.MathUtils.clamp(pTime / 0.95, 0, 1);
         const smoothArrive = THREE.MathUtils.smoothstep(arriveT, 0, 1);
-        const cartX = THREE.MathUtils.lerp(-5.8, -0.65, smoothArrive);
-        windowSantaCart.group.position.set(cartX, 2.05, -5.05);
+        const cartX = THREE.MathUtils.lerp(-5.8, -0.55, smoothArrive);
+        windowSantaCart.group.position.set(cartX, 2.05, -5.02);
 
         if (arriveT < 1) {
           windowSantaCart.wheels.forEach((w) => {
@@ -596,24 +597,40 @@ export const Santa3DWorld: React.FC<Santa3DWorldProps> = ({
           });
         }
 
-        const peekT = THREE.MathUtils.clamp((pTime - 0.85) / 0.65, 0, 1);
-        const smoothPeek = THREE.MathUtils.smoothstep(peekT, 0, 1);
-        windowSantaCart.setPeekAmount(smoothPeek, elapsed);
+        // 0.7s -> 1.25s: Santa turns toward the window and leans in to peek inside
+        const peekT = THREE.MathUtils.smoothstep(
+          THREE.MathUtils.clamp((pTime - 0.7) / 0.55, 0, 1),
+          0,
+          1
+        );
 
-        const letterToSantaT = THREE.MathUtils.clamp((pTime - 1.3) / 0.8, 0, 1);
+        // 0.95s -> 1.6s: Folded letter flies out of the Santa Sock into Santa's outstretched hands at the window (no hand shaking!)
+        const letterToSantaT = THREE.MathUtils.clamp((pTime - 0.95) / 0.65, 0, 1);
+        const catchLetterT = THREE.MathUtils.smoothstep(letterToSantaT, 0, 1);
+
+        // 1.65s -> 2.85s: After catching the letter, Santa turns around to his big Gift Bag in the back of the cart and checks inside his bag for a gift!
+        const checkBagT = THREE.MathUtils.smoothstep(
+          THREE.MathUtils.clamp((pTime - 1.65) / 0.95, 0, 1),
+          0,
+          1
+        );
+
+        windowSantaCart.setSantaAction({
+          peekT,
+          catchLetterT,
+          checkBagT,
+          elapsed,
+        });
+
         if (letterToSantaT > 0 && letterToSantaT < 1) {
           santaSockRig.setHasLetter(false);
           letterRig.root.visible = true;
           letterRig.setFoldAmount(1);
-          _vec3B.set(-0.5, 3.6, -4.6);
-          _vec3C.lerpVectors(
-            _sockOpeningPos,
-            _vec3B,
-            THREE.MathUtils.smoothstep(letterToSantaT, 0, 1)
-          );
-          _vec3C.y += Math.sin(letterToSantaT * Math.PI) * 0.6;
+          _vec3B.set(-0.35, 3.55, -4.45); // Right into Santa's hands at the window
+          _vec3C.lerpVectors(_sockOpeningPos, _vec3B, catchLetterT);
+          _vec3C.y += Math.sin(letterToSantaT * Math.PI) * 0.55;
           letterRig.root.position.copy(_vec3C);
-          letterRig.root.scale.setScalar(0.38);
+          letterRig.root.scale.setScalar(0.36);
         } else if (letterToSantaT >= 1) {
           santaSockRig.setHasLetter(false);
           letterRig.root.visible = false;
@@ -628,11 +645,16 @@ export const Santa3DWorld: React.FC<Santa3DWorldProps> = ({
         const departT = THREE.MathUtils.clamp(pTime / 1.1, 0, 1);
         if (departT < 1) {
           windowSantaCart.group.visible = true;
-          windowSantaCart.setPeekAmount(1 - departT, elapsed);
+          windowSantaCart.setSantaAction({
+            peekT: 1 - departT,
+            catchLetterT: 0,
+            checkBagT: 0,
+            elapsed,
+          });
           windowSantaCart.group.position.set(
-            THREE.MathUtils.lerp(-0.65, 5.2, THREE.MathUtils.smoothstep(departT, 0, 1)),
+            THREE.MathUtils.lerp(-0.55, 5.2, THREE.MathUtils.smoothstep(departT, 0, 1)),
             2.05,
-            -5.05
+            -5.02
           );
         } else {
           windowSantaCart.group.visible = false;

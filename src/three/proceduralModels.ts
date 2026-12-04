@@ -725,171 +725,526 @@ export function createChristmasTreeGroup(): {
 }
 
 /**
- * 5. 3D Santa Cart & Peeking Santa Rig (Rides outside the window; Santa turns his body & leans in to peek through the window!)
+ * 5. 3D Santa Cart, Detailed Santa Claus & Gift Bag Rig
+ * - Santa peeks through the window to catch the letter (no hand shaking),
+ * - Then turns to his big toy bag in the cart and rummages inside the bag with both hands to check for the gift!
  */
 export interface WindowSantaCartRig {
   group: THREE.Group;
   santaUpperBodyPivot: THREE.Group;
+  santaHeadGroup: THREE.Group;
+  santaLeftArmPivot: THREE.Group;
   santaRightArmPivot: THREE.Group;
+  giftBagPivot: THREE.Group;
+  pulledGiftMesh: THREE.Group;
+  heldLetterMesh: THREE.Mesh;
   wheels: THREE.Mesh[];
-  setPeekAmount: (peekT: number, waveTime: number) => void;
+  setSantaAction: (params: {
+    peekT: number;
+    catchLetterT: number;
+    checkBagT: number;
+    elapsed: number;
+  }) => void;
 }
 
 export function createWindowSantaCartRig(): WindowSantaCartRig {
   const group = new THREE.Group();
   group.name = 'WindowSantaCart';
 
-  const redBodyMat = new THREE.MeshStandardMaterial({
-    color: 0xdc2626,
-    roughness: 0.22,
-    metalness: 0.3,
+  const redVelvetMat = new THREE.MeshStandardMaterial({
+    color: 0xc81e1e,
+    roughness: 0.35,
+    metalness: 0.12,
+  });
+  const crimsonCartMat = new THREE.MeshStandardMaterial({
+    color: 0x991b1b,
+    roughness: 0.25,
+    metalness: 0.28,
   });
   const goldMat = new THREE.MeshStandardMaterial({
     color: 0xf5c451,
     roughness: 0.18,
     metalness: 0.92,
   });
+  const darkLeatherMat = new THREE.MeshStandardMaterial({
+    color: 0x18181b,
+    roughness: 0.42,
+    metalness: 0.3,
+  });
   const darkMetalMat = new THREE.MeshStandardMaterial({
     color: 0x1e293b,
-    roughness: 0.5,
-    metalness: 0.8,
+    roughness: 0.48,
+    metalness: 0.82,
   });
   const whiteFurMat = new THREE.MeshStandardMaterial({
     color: 0xf8fafc,
-    roughness: 0.85,
+    roughness: 0.9,
+    metalness: 0.02,
   });
   const skinMat = new THREE.MeshStandardMaterial({
-    color: 0xfde68a,
+    color: 0xfcd3a1,
+    roughness: 0.52,
+  });
+  const rosyMat = new THREE.MeshStandardMaterial({
+    color: 0xf87171,
+    roughness: 0.48,
+  });
+  const mittenMat = new THREE.MeshStandardMaterial({
+    color: 0x14532d,
     roughness: 0.55,
   });
-
-  // Cart Chassis (Moves along X outside the window)
-  const chassis = new THREE.Mesh(new THREE.BoxGeometry(2.3, 0.65, 1.3), redBodyMat);
-  chassis.position.set(0, 0.55, 0);
-  group.add(chassis);
-
-  const hood = new THREE.Mesh(new THREE.CylinderGeometry(0.62, 0.62, 1.28, 16), redBodyMat);
-  hood.rotation.x = Math.PI / 2;
-  hood.position.set(1.1, 0.55, 0);
-  group.add(hood);
-
-  // Gold rails & runners
-  [-0.66, 0.66].forEach((zPos) => {
-    const rail = new THREE.Mesh(new THREE.BoxGeometry(2.4, 0.1, 0.06), goldMat);
-    rail.position.set(0.05, 0.72, zPos);
-    group.add(rail);
-
-    const runner = new THREE.Mesh(new THREE.BoxGeometry(2.7, 0.08, 0.09), goldMat);
-    runner.position.set(0.08, 0.12, zPos);
-    group.add(runner);
+  const greenSeatMat = new THREE.MeshStandardMaterial({
+    color: 0x065f46,
+    roughness: 0.6,
   });
 
-  // 4 Gold Spoked Cart Wheels
+  // --- A. ORNATE SLEIGH-CART CHASSIS ---
+  const chassis = new THREE.Mesh(new THREE.BoxGeometry(2.55, 0.58, 1.36), crimsonCartMat);
+  chassis.position.set(0, 0.54, 0);
+  chassis.castShadow = true;
+  group.add(chassis);
+
+  // Curved front hood & gold dashboard trim
+  const hood = new THREE.Mesh(new THREE.CylinderGeometry(0.58, 0.58, 1.34, 18), crimsonCartMat);
+  hood.rotation.x = Math.PI / 2;
+  hood.position.set(1.22, 0.56, 0);
+  group.add(hood);
+
+  const frontTrim = new THREE.Mesh(new THREE.CylinderGeometry(0.61, 0.61, 1.38, 18, 1, false, 0, Math.PI), goldMat);
+  frontTrim.rotation.x = Math.PI / 2;
+  frontTrim.position.set(1.22, 0.56, 0);
+  group.add(frontTrim);
+
+  // Tufted green velvet seat bench & rear cargo walls
+  const seatCushion = new THREE.Mesh(new THREE.BoxGeometry(0.75, 0.18, 1.22), greenSeatMat);
+  seatCushion.position.set(0.28, 0.88, 0);
+  group.add(seatCushion);
+
+  // Side sculpted panels & gold rails/runners
+  [-0.68, 0.68].forEach((zPos) => {
+    const sideWall = new THREE.Mesh(new THREE.BoxGeometry(2.35, 0.34, 0.08), crimsonCartMat);
+    sideWall.position.set(-0.05, 0.92, zPos);
+    group.add(sideWall);
+
+    const rail = new THREE.Mesh(new THREE.BoxGeometry(2.5, 0.08, 0.1), goldMat);
+    rail.position.set(0, 1.11, zPos);
+    group.add(rail);
+
+    const runner = new THREE.Mesh(new THREE.BoxGeometry(2.95, 0.08, 0.09), goldMat);
+    runner.position.set(0.1, 0.11, zPos);
+    group.add(runner);
+
+    // Front curled sleigh runner tip
+    const curl = new THREE.Mesh(new THREE.TorusGeometry(0.24, 0.045, 10, 18, Math.PI * 1.15), goldMat);
+    curl.position.set(1.55, 0.35, zPos);
+    curl.rotation.z = -Math.PI * 0.45;
+    group.add(curl);
+  });
+
+  // Glowing Front Brass Lantern on the Cart
+  const lanternPole = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.45, 8), goldMat);
+  lanternPole.position.set(1.58, 0.98, 0.58);
+  const lanternBulb = new THREE.Mesh(
+    new THREE.SphereGeometry(0.11, 12, 12),
+    new THREE.MeshStandardMaterial({
+      color: 0xfef08a,
+      emissive: 0xf59e0b,
+      emissiveIntensity: 1.8,
+    })
+  );
+  lanternBulb.position.set(1.58, 1.22, 0.58);
+  group.add(lanternPole, lanternBulb);
+
+  // 4 Gold-Spoked Cart Wheels
   const wheels: THREE.Mesh[] = [];
-  const wheelGeo = new THREE.CylinderGeometry(0.34, 0.34, 0.18, 18);
+  const wheelGeo = new THREE.CylinderGeometry(0.35, 0.35, 0.16, 20);
   wheelGeo.rotateX(Math.PI / 2);
   const wheelCoords: [number, number][] = [
-    [-0.78, -0.7],
-    [0.85, -0.7],
-    [-0.78, 0.7],
-    [0.85, 0.7],
+    [-0.84, -0.72],
+    [0.88, -0.72],
+    [-0.84, 0.72],
+    [0.88, 0.72],
   ];
   wheelCoords.forEach(([wx, wz]) => {
     const wMesh = new THREE.Mesh(wheelGeo, darkMetalMat);
-    wMesh.position.set(wx, 0.34, wz);
-    const hub = new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.17, 0.2, 12), goldMat);
+    wMesh.position.set(wx, 0.35, wz);
+    const rim = new THREE.Mesh(new THREE.TorusGeometry(0.28, 0.03, 8, 18), goldMat);
+    rim.position.z = wz > 0 ? 0.08 : -0.08;
+    wMesh.add(rim);
+    const hub = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.13, 0.2, 12), goldMat);
     hub.rotation.x = Math.PI / 2;
     wMesh.add(hub);
     group.add(wMesh);
     wheels.push(wMesh);
   });
 
-  // Santa Claus Upper Body Pivot (Rotates toward +Z to face the house window and leans forward to peek inside!)
-  const santaUpperBodyPivot = new THREE.Group();
-  santaUpperBodyPivot.position.set(0.15, 0.88, 0.15);
+  // --- B. DETAILED TOY & GIFT BAG IN THE REAR OF THE CART ---
+  const giftBagPivot = new THREE.Group();
+  giftBagPivot.position.set(-0.78, 0.86, 0.05);
 
-  const torso = new THREE.Mesh(new THREE.CylinderGeometry(0.38, 0.48, 0.85, 16), redBodyMat);
-  torso.position.y = 0.4;
+  const sackMat = new THREE.MeshStandardMaterial({
+    color: 0x854d0e,
+    roughness: 0.86,
+    metalness: 0.05,
+  });
+  const sackInnerMat = new THREE.MeshStandardMaterial({
+    color: 0x451a03,
+    roughness: 0.9,
+  });
+
+  // Lower plump sack body
+  const sackBody = new THREE.Mesh(new THREE.SphereGeometry(0.62, 18, 16), sackMat);
+  sackBody.scale.set(1.08, 1.18, 1.04);
+  sackBody.position.set(0, 0.46, 0);
+  sackBody.castShadow = true;
+  giftBagPivot.add(sackBody);
+
+  // Golden rope cinch around the neck of the bag
+  const sackRope = new THREE.Mesh(new THREE.TorusGeometry(0.42, 0.045, 10, 22), goldMat);
+  sackRope.rotation.x = Math.PI / 2;
+  sackRope.position.set(0, 0.94, 0);
+  giftBagPivot.add(sackRope);
+
+  // Open flared bag mouth so you can see colorful gifts inside when Santa checks his bag!
+  const sackMouth = new THREE.Mesh(new THREE.CylinderGeometry(0.52, 0.4, 0.24, 16), sackMat);
+  sackMouth.position.set(0, 1.05, 0);
+  giftBagPivot.add(sackMouth);
+
+  const sackWell = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.36, 0.25, 16), sackInnerMat);
+  sackWell.position.set(0, 1.06, 0);
+  giftBagPivot.add(sackWell);
+
+  // Miniature colorful gifts peeking out of the open top of Santa's bag
+  const bagGift1 = new THREE.Mesh(
+    new THREE.BoxGeometry(0.28, 0.26, 0.28),
+    new THREE.MeshStandardMaterial({ color: 0x2563eb, roughness: 0.3 })
+  );
+  bagGift1.position.set(-0.14, 1.15, 0.12);
+  bagGift1.rotation.set(0.2, 0.4, -0.15);
+
+  const bagGift2 = new THREE.Mesh(
+    new THREE.BoxGeometry(0.25, 0.28, 0.25),
+    new THREE.MeshStandardMaterial({ color: 0x16a34a, roughness: 0.3 })
+  );
+  bagGift2.position.set(0.14, 1.14, -0.12);
+  bagGift2.rotation.set(-0.15, -0.3, 0.2);
+
+  giftBagPivot.add(bagGift1, bagGift2);
+
+  // Special Glowing Gift Box that Santa pulls up while checking inside his bag!
+  const pulledGiftMesh = new THREE.Group();
+  const pulledBox = new THREE.Mesh(
+    new THREE.BoxGeometry(0.34, 0.3, 0.34),
+    new THREE.MeshStandardMaterial({
+      color: 0xdc2626,
+      emissive: 0x991b1b,
+      emissiveIntensity: 0.35,
+      roughness: 0.25,
+    })
+  );
+  const pulledRib1 = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.31, 0.08), goldMat);
+  const pulledRib2 = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.31, 0.36), goldMat);
+  pulledGiftMesh.add(pulledBox, pulledRib1, pulledRib2);
+  pulledGiftMesh.position.set(0.05, 1.05, 0.04);
+  giftBagPivot.add(pulledGiftMesh);
+
+  group.add(giftBagPivot);
+
+  // --- C. DETAILED 3D SANTA CLAUS CHARACTER ---
+  const santaUpperBodyPivot = new THREE.Group();
+  santaUpperBodyPivot.position.set(0.26, 0.92, 0.14);
+
+  // Coat Torso & Jolly Belly
+  const torso = new THREE.Mesh(new THREE.CylinderGeometry(0.36, 0.48, 0.88, 20), redVelvetMat);
+  torso.position.y = 0.44;
+  torso.castShadow = true;
   santaUpperBodyPivot.add(torso);
 
-  const belt = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.46, 0.14, 16), darkMetalMat);
-  belt.position.y = 0.28;
+  const belly = new THREE.Mesh(new THREE.SphereGeometry(0.45, 18, 16), redVelvetMat);
+  belly.scale.set(1.06, 0.95, 0.96);
+  belly.position.set(0.08, 0.38, 0);
+  santaUpperBodyPivot.add(belly);
+
+  // White plush fur bottom hem, vertical front placket, and collar
+  const bottomFurHem = new THREE.Mesh(new THREE.TorusGeometry(0.47, 0.065, 10, 24), whiteFurMat);
+  bottomFurHem.rotation.x = Math.PI / 2;
+  bottomFurHem.position.y = 0.05;
+  santaUpperBodyPivot.add(bottomFurHem);
+
+  const verticalFurTrim = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.82, 0.14), whiteFurMat);
+  verticalFurTrim.position.set(0.47, 0.45, 0);
+  santaUpperBodyPivot.add(verticalFurTrim);
+
+  const collarFur = new THREE.Mesh(new THREE.TorusGeometry(0.31, 0.065, 10, 22), whiteFurMat);
+  collarFur.rotation.x = Math.PI / 2;
+  collarFur.position.y = 0.86;
+  santaUpperBodyPivot.add(collarFur);
+
+  // Black Leather Belt & Gold Buckle on front (+X in local character coordinates)
+  const belt = new THREE.Mesh(new THREE.CylinderGeometry(0.485, 0.49, 0.13, 20), darkLeatherMat);
+  belt.position.set(0.05, 0.3, 0);
   santaUpperBodyPivot.add(belt);
 
-  // Santa Head (Large & expressive so you clearly see him peeking through the window!)
-  const head = new THREE.Mesh(new THREE.SphereGeometry(0.36, 18, 18), skinMat);
-  head.position.y = 1.05;
-  santaUpperBodyPivot.add(head);
+  const beltBuckle = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.17, 0.2), goldMat);
+  beltBuckle.position.set(0.53, 0.3, 0);
+  santaUpperBodyPivot.add(beltBuckle);
 
-  // Eyes & Rosy Nose facing +X by default in local space
-  const eyeMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.2 });
-  const leftEye = new THREE.Mesh(new THREE.SphereGeometry(0.045, 10, 10), eyeMat);
-  leftEye.position.set(0.32, 1.12, -0.12);
-  const rightEye = new THREE.Mesh(new THREE.SphereGeometry(0.045, 10, 10), eyeMat);
-  rightEye.position.set(0.32, 1.12, 0.12);
-  const nose = new THREE.Mesh(
-    new THREE.SphereGeometry(0.065, 10, 10),
-    new THREE.MeshStandardMaterial({ color: 0xef4444, roughness: 0.4 })
+  // --- SANTA HEAD GROUP (Neck + Sculpted Face + Beard + Mustache + Glasses + Hat) ---
+  const santaHeadGroup = new THREE.Group();
+  santaHeadGroup.position.set(0.04, 1.14, 0);
+
+  const head = new THREE.Mesh(new THREE.SphereGeometry(0.34, 22, 20), skinMat);
+  head.castShadow = true;
+  santaHeadGroup.add(head);
+
+  // Warm Rosy Cheeks & Nose (facing +X in local space)
+  const leftCheek = new THREE.Mesh(new THREE.SphereGeometry(0.085, 12, 12), rosyMat);
+  leftCheek.position.set(0.28, -0.03, -0.17);
+  const rightCheek = new THREE.Mesh(new THREE.SphereGeometry(0.085, 12, 12), rosyMat);
+  rightCheek.position.set(0.28, -0.03, 0.17);
+  const nose = new THREE.Mesh(new THREE.SphereGeometry(0.068, 14, 14), rosyMat);
+  nose.position.set(0.35, 0.01, 0);
+  santaHeadGroup.add(leftCheek, rightCheek, nose);
+
+  // Twinkling Dark Eyes + White Catchlights + Bushy White Eyebrows
+  const eyeMat = new THREE.MeshStandardMaterial({ color: 0x090d16, roughness: 0.15 });
+  const leftEye = new THREE.Mesh(new THREE.SphereGeometry(0.042, 12, 12), eyeMat);
+  leftEye.position.set(0.31, 0.09, -0.115);
+  const rightEye = new THREE.Mesh(new THREE.SphereGeometry(0.042, 12, 12), eyeMat);
+  rightEye.position.set(0.31, 0.09, 0.115);
+
+  const browGeo = new THREE.CapsuleGeometry(0.028, 0.085, 6, 10);
+  const leftBrow = new THREE.Mesh(browGeo, whiteFurMat);
+  leftBrow.position.set(0.32, 0.165, -0.115);
+  leftBrow.rotation.set(Math.PI / 2, 0, -0.15);
+  const rightBrow = new THREE.Mesh(browGeo, whiteFurMat);
+  rightBrow.position.set(0.32, 0.165, 0.115);
+  rightBrow.rotation.set(Math.PI / 2, 0, 0.15);
+  santaHeadGroup.add(leftEye, rightEye, leftBrow, rightBrow);
+
+  // Classic Gold-Rimmed Round Santa Spectacles
+  const leftGlassRim = new THREE.Mesh(new THREE.TorusGeometry(0.068, 0.011, 8, 20), goldMat);
+  leftGlassRim.rotation.y = Math.PI / 2;
+  leftGlassRim.position.set(0.34, 0.085, -0.115);
+  const rightGlassRim = new THREE.Mesh(new THREE.TorusGeometry(0.068, 0.011, 8, 20), goldMat);
+  rightGlassRim.rotation.y = Math.PI / 2;
+  rightGlassRim.position.set(0.34, 0.085, 0.115);
+  const glassBridge = new THREE.Mesh(new THREE.CylinderGeometry(0.009, 0.009, 0.09, 8), goldMat);
+  glassBridge.rotation.x = Math.PI / 2;
+  glassBridge.position.set(0.35, 0.095, 0);
+  santaHeadGroup.add(leftGlassRim, rightGlassRim, glassBridge);
+
+  // Sculpted Multi-Part White Beard & Handlebar Mustache (No more funny upside-down cone!)
+  const mustacheLeft = new THREE.Mesh(new THREE.CapsuleGeometry(0.052, 0.13, 8, 12), whiteFurMat);
+  mustacheLeft.position.set(0.33, -0.055, -0.09);
+  mustacheLeft.rotation.set(1.35, 0.25, -0.2);
+
+  const mustacheRight = new THREE.Mesh(new THREE.CapsuleGeometry(0.052, 0.13, 8, 12), whiteFurMat);
+  mustacheRight.position.set(0.33, -0.055, 0.09);
+  mustacheRight.rotation.set(1.79, -0.25, -0.2);
+
+  const beardCenter = new THREE.Mesh(new THREE.SphereGeometry(0.28, 16, 16), whiteFurMat);
+  beardCenter.scale.set(0.82, 1.15, 0.98);
+  beardCenter.position.set(0.2, -0.22, 0);
+
+  const beardTip = new THREE.Mesh(new THREE.SphereGeometry(0.18, 14, 14), whiteFurMat);
+  beardTip.scale.set(0.85, 1.1, 0.85);
+  beardTip.position.set(0.24, -0.4, 0);
+
+  const beardSideLeft = new THREE.Mesh(new THREE.SphereGeometry(0.19, 14, 14), whiteFurMat);
+  beardSideLeft.position.set(0.14, -0.11, -0.2);
+  const beardSideRight = new THREE.Mesh(new THREE.SphereGeometry(0.19, 14, 14), whiteFurMat);
+  beardSideRight.position.set(0.14, -0.11, 0.2);
+
+  santaHeadGroup.add(
+    mustacheLeft,
+    mustacheRight,
+    beardCenter,
+    beardTip,
+    beardSideLeft,
+    beardSideRight
   );
-  nose.position.set(0.36, 1.03, 0);
-  santaUpperBodyPivot.add(leftEye, rightEye, nose);
 
-  // Fluffy White Beard
-  const beard = new THREE.Mesh(new THREE.ConeGeometry(0.34, 0.55, 14), whiteFurMat);
-  beard.rotation.x = Math.PI;
-  beard.position.set(0.22, 0.82, 0);
-  santaUpperBodyPivot.add(beard);
+  // Detailed Curved Santa Hat with Fluffy Brim & Drooping Tip
+  const hatBrim = new THREE.Mesh(new THREE.TorusGeometry(0.33, 0.085, 12, 24), whiteFurMat);
+  hatBrim.rotation.x = Math.PI / 2;
+  hatBrim.rotation.y = -0.1;
+  hatBrim.position.set(-0.01, 0.22, 0);
+  santaHeadGroup.add(hatBrim);
 
-  // Santa Hat + Pom-Pom
-  const hatRim = new THREE.Mesh(new THREE.TorusGeometry(0.33, 0.08, 10, 22), whiteFurMat);
-  hatRim.rotation.x = Math.PI / 2;
-  hatRim.position.y = 1.28;
-  santaUpperBodyPivot.add(hatRim);
+  const hatBase = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.33, 0.34, 18), redVelvetMat);
+  hatBase.position.set(-0.04, 0.38, 0);
+  hatBase.rotation.z = 0.22;
+  santaHeadGroup.add(hatBase);
 
-  const hatCone = new THREE.Mesh(new THREE.ConeGeometry(0.33, 0.62, 14), redBodyMat);
-  hatCone.position.set(-0.06, 1.56, 0);
-  hatCone.rotation.z = 0.25;
-  santaUpperBodyPivot.add(hatCone);
+  const hatTop = new THREE.Mesh(new THREE.ConeGeometry(0.24, 0.44, 16), redVelvetMat);
+  hatTop.position.set(-0.18, 0.58, -0.04);
+  hatTop.rotation.z = 0.72;
+  hatTop.rotation.x = -0.18;
+  santaHeadGroup.add(hatTop);
 
-  const pomPom = new THREE.Mesh(new THREE.SphereGeometry(0.1, 10, 10), whiteFurMat);
-  pomPom.position.set(-0.18, 1.86, 0);
-  santaUpperBodyPivot.add(pomPom);
+  const pomPom = new THREE.Mesh(new THREE.SphereGeometry(0.105, 14, 14), whiteFurMat);
+  pomPom.position.set(-0.36, 0.68, -0.08);
+  santaHeadGroup.add(pomPom);
 
-  // Waving Right Arm Pivot
-  const santaRightArmPivot = new THREE.Group();
-  santaRightArmPivot.position.set(0.1, 0.72, 0.42);
-  const armMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.11, 0.6, 12), redBodyMat);
-  armMesh.position.y = 0.3;
-  const gloveMesh = new THREE.Mesh(new THREE.SphereGeometry(0.13, 10, 10), whiteFurMat);
-  gloveMesh.position.y = 0.62;
-  santaRightArmPivot.add(armMesh, gloveMesh);
-  santaUpperBodyPivot.add(santaRightArmPivot);
+  santaUpperBodyPivot.add(santaHeadGroup);
 
-  group.add(santaUpperBodyPivot);
+  // --- BOTH ARTICULATED ARMS (For catching the letter & rummaging inside the gift bag!) ---
+  function buildSantaArm(sideZ: number): {
+    armPivot: THREE.Group;
+    handGroup: THREE.Group;
+  } {
+    const armPivot = new THREE.Group();
+    armPivot.position.set(0.06, 0.76, sideZ);
 
-  // Toy Sack in Rear of Cart
-  const sack = new THREE.Mesh(
-    new THREE.SphereGeometry(0.55, 14, 14),
-    new THREE.MeshStandardMaterial({ color: 0x92400e, roughness: 0.82 })
-  );
-  sack.position.set(-0.75, 1.05, 0);
-  group.add(sack);
+    const shoulder = new THREE.Mesh(new THREE.SphereGeometry(0.135, 12, 12), redVelvetMat);
+    armPivot.add(shoulder);
 
-  function setPeekAmount(peekT: number, waveTime: number) {
-    const clamped = THREE.MathUtils.clamp(peekT, 0, 1);
-    // Rotate Santa's upper body -90 degrees around Y so his face (+X) turns toward +Z (looking straight through the window into the room!)
-    santaUpperBodyPivot.rotation.y = -clamped * (Math.PI / 2);
-    // Lean Santa forward toward the window glass (+Z) and slightly up so he peeks right through the panes!
-    santaUpperBodyPivot.position.z = 0.15 + clamped * 0.55;
-    santaUpperBodyPivot.position.y = 0.88 + clamped * 0.22;
-    santaUpperBodyPivot.rotation.z = -clamped * 0.18;
+    // Arm extends forward along +X in rest pose so positive/negative Y & Z rotations aim cleanly
+    const sleeve = new THREE.Mesh(new THREE.CylinderGeometry(0.105, 0.125, 0.52, 14), redVelvetMat);
+    sleeve.rotation.z = -Math.PI / 2;
+    sleeve.position.set(0.26, 0, 0);
+    armPivot.add(sleeve);
 
-    // Wave Santa's arm while peeking
-    santaRightArmPivot.rotation.x = clamped * (0.4 + Math.sin(waveTime * 8) * 0.35);
-    santaRightArmPivot.rotation.z = -clamped * 0.5;
+    const cuff = new THREE.Mesh(new THREE.TorusGeometry(0.11, 0.042, 10, 18), whiteFurMat);
+    cuff.rotation.y = Math.PI / 2;
+    cuff.position.set(0.52, 0, 0);
+    armPivot.add(cuff);
+
+    const handGroup = new THREE.Group();
+    handGroup.position.set(0.63, 0, 0);
+    const mitten = new THREE.Mesh(new THREE.SphereGeometry(0.115, 12, 12), mittenMat);
+    mitten.scale.set(1.2, 0.9, 1.0);
+    const thumb = new THREE.Mesh(new THREE.SphereGeometry(0.055, 8, 8), mittenMat);
+    thumb.position.set(-0.02, 0.08, sideZ > 0 ? -0.06 : 0.06);
+    handGroup.add(mitten, thumb);
+    armPivot.add(handGroup);
+
+    return { armPivot, handGroup };
   }
 
-  return { group, santaUpperBodyPivot, santaRightArmPivot, wheels, setPeekAmount };
+  const leftArm = buildSantaArm(-0.44);
+  const rightArm = buildSantaArm(0.44);
+  const santaLeftArmPivot = leftArm.armPivot;
+  const santaRightArmPivot = rightArm.armPivot;
+
+  // Mini folded letter held in Santa's right hand once he catches it at the window
+  const heldLetterMesh = new THREE.Mesh(
+    new THREE.BoxGeometry(0.28, 0.035, 0.2),
+    new THREE.MeshStandardMaterial({ color: 0xfef3c7, roughness: 0.6 })
+  );
+  const heldSeal = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.045, 0.045, 0.042, 12),
+    new THREE.MeshStandardMaterial({ color: 0xdc2626, roughness: 0.3 })
+  );
+  heldLetterMesh.add(heldSeal);
+  heldLetterMesh.position.set(0.08, 0.04, 0);
+  heldLetterMesh.visible = false;
+  rightArm.handGroup.add(heldLetterMesh);
+
+  santaUpperBodyPivot.add(santaLeftArmPivot, santaRightArmPivot);
+  group.add(santaUpperBodyPivot);
+
+  /**
+   * Animates Santa's two-stage window action:
+   * 1. `peekT` & `catchLetterT`: Santa faces the window (-90 deg Y), leans toward the glass, and reaches his hands forward to catch the letter (NO hand shaking!).
+   * 2. `checkBagT`: After catching the letter, Santa turns around toward the Gift Bag in the back of his cart (+145 deg Y),
+   *    tilts his head down to look inside the open sack, and rummages inside the gift bag with his hands while checking for the gift!
+   */
+  function setSantaAction({
+    peekT,
+    catchLetterT,
+    checkBagT,
+    elapsed,
+  }: {
+    peekT: number;
+    catchLetterT: number;
+    checkBagT: number;
+    elapsed: number;
+  }) {
+    const p = THREE.MathUtils.clamp(peekT, 0, 1);
+    const c = THREE.MathUtils.clamp(catchLetterT, 0, 1);
+    const b = THREE.MathUtils.clamp(checkBagT, 0, 1);
+
+    // Body rotation:
+    // - At window peek (p=1, b=0): rotation.y = -Math.PI / 2 (facing +Z into the house window)
+    // - When checking bag (b=1): turns toward the rear gift bag at (-0.78, ..., 0.05) -> rotation.y = +Math.PI * 0.85
+    const windowYaw = -p * (Math.PI / 2);
+    const bagYaw = Math.PI * 0.85;
+    santaUpperBodyPivot.rotation.y = THREE.MathUtils.lerp(windowYaw, bagYaw, b);
+
+    // Body position & lean:
+    // - When peeking at window: leans toward the window glass (+Z)
+    // - When checking bag: slides/leans toward the rear gift bag (-X)
+    santaUpperBodyPivot.position.x = 0.26 - b * 0.28;
+    santaUpperBodyPivot.position.z = 0.14 + p * (1 - b) * 0.46;
+    santaUpperBodyPivot.position.y = 0.92 + p * (1 - b) * 0.16;
+
+    // Bend torso slightly forward over the gift bag when checking inside it
+    santaUpperBodyPivot.rotation.z = -p * (1 - b) * 0.12 - b * 0.32;
+
+    // Head look direction:
+    // - Looks down into the open gift bag while rummaging (b > 0)
+    santaHeadGroup.rotation.z = -b * 0.35;
+    santaHeadGroup.rotation.y = b > 0.1 ? Math.sin(elapsed * 6.5) * 0.14 * b : 0;
+
+    // Show the folded letter in Santa's hand right as he receives it, then he tucks it away as he checks the bag
+    heldLetterMesh.visible = c >= 0.88 && b < 0.35;
+
+    if (b <= 0.02) {
+      // STAGE 1: Peeking in & smoothly extending hands to receive the letter (NO hand shaking!)
+      const reach = THREE.MathUtils.smoothstep(c, 0, 1);
+      santaRightArmPivot.rotation.set(0, -0.2 + reach * 0.25, 0.15 + reach * 0.25);
+      santaLeftArmPivot.rotation.set(0, 0.2 - reach * 0.25, 0.1 + reach * 0.22);
+
+      giftBagPivot.scale.setScalar(1);
+      giftBagPivot.rotation.set(0, 0, 0);
+      pulledGiftMesh.position.set(0.05, 1.05, 0.04);
+    } else {
+      // STAGE 2: Reaching both hands down into the Gift Bag and rummaging/checking for the gift!
+      const rummageWave = Math.sin(elapsed * 11.0);
+      const rummageCos = Math.cos(elapsed * 11.0);
+
+      // Pitch arms downward toward the open mouth of the gift bag and alternate rummaging motion
+      santaRightArmPivot.rotation.set(
+        rummageWave * 0.18 * b,
+        -0.28 * b,
+        -0.38 * b + rummageWave * 0.22 * b
+      );
+      santaLeftArmPivot.rotation.set(
+        -rummageWave * 0.18 * b,
+        0.28 * b,
+        -0.38 * b + rummageCos * 0.22 * b
+      );
+
+      // The gift bag rustles/squishes slightly as Santa searches inside it
+      const bagSquish = 1 + Math.sin(elapsed * 13.0) * 0.045 * b;
+      giftBagPivot.scale.set(bagSquish, 2 - bagSquish, bagSquish);
+      giftBagPivot.rotation.z = Math.sin(elapsed * 10.0) * 0.06 * b;
+
+      // As Santa finishes checking the bag (b > 0.55), he lifts the glowing crimson-and-gold gift out of the bag!
+      const liftT = THREE.MathUtils.smoothstep(b, 0.55, 1.0);
+      pulledGiftMesh.position.set(
+        0.05 + liftT * 0.12,
+        1.05 + liftT * 0.42,
+        0.04
+      );
+      pulledGiftMesh.rotation.y = liftT * 0.8;
+    }
+  }
+
+  return {
+    group,
+    santaUpperBodyPivot,
+    santaHeadGroup,
+    santaLeftArmPivot,
+    santaRightArmPivot,
+    giftBagPivot,
+    pulledGiftMesh,
+    heldLetterMesh,
+    wheels,
+    setSantaAction,
+  };
 }
 
 /**

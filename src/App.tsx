@@ -242,12 +242,14 @@ export default function App() {
     setStatusText('Folding your letter into the Santa Sock...');
     await new Promise<void>((resolve) => setTimeout(resolve, 1500));
 
-    // Step 2: Santa Cart arrives at the window, Santa peeks inside & takes the letter with iconic "Ho Ho Ho!" music!
+    // Step 2: Santa Cart arrives at the window, Santa takes the letter, then turns to check his gift bag!
     setPhase('santa_window_peek');
     soundEngine.playSantaHoHoHoAndMusic();
-    setStatusText('♪ "Ho! Ho! Ho!" — Santa is taking your letter at the window...');
+    setStatusText(
+      '♪ "Ho! Ho! Ho!" — Santa took your letter and is checking his gift bag...'
+    );
 
-    const minWindowPeekPromise = new Promise<void>((resolve) => setTimeout(resolve, 2500));
+    const minWindowPeekPromise = new Promise<void>((resolve) => setTimeout(resolve, 3000));
 
     try {
       const [response] = await Promise.all([apiPromise, minWindowPeekPromise]);

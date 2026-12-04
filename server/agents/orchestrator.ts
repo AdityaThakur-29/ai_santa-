@@ -1,4 +1,5 @@
 import { analyzeIntent } from '../services/intent.service.ts';
+import { buildPresetResponse, matchHardcodedPreset } from '../services/presets.service.ts';
 import { sessionService } from '../services/session.service.ts';
 import { executeRegisteredAction } from '../tools/registry.ts';
 import type {
@@ -36,6 +37,26 @@ export async function handleWish({
     role: 'user',
     content: message,
   });
+
+  // Instant hardcoded responses for built-in suggestion questions & invitation theme follow-ups
+  const presetMatch = matchHardcodedPreset(message, session);
+  if (presetMatch) {
+    sessionService.addArtifact(session, {
+      tool: presetMatch.storedTool,
+      args: presetMatch.storedArgs,
+      outputs: presetMatch.outputs,
+    });
+    const presetResponse = buildPresetResponse(presetMatch, session.id, startedAt);
+    sessionService.appendMessage(session, {
+      role: 'assistant',
+      content: presetResponse.message,
+      category: presetResponse.category,
+      assumptions: presetResponse.assumptions,
+      outputs: presetResponse.outputs,
+      execution: presetResponse.execution,
+    });
+    return presetResponse;
+  }
 
   const intent = await analyzeIntent(message, session);
 
